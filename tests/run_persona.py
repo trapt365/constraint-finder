@@ -24,10 +24,25 @@ joined under one mark are not caught.
 import argparse
 import json
 import subprocess
+import sys
 import uuid
 
 SKILL = "constraint-finder"
 BLOCKED_TOOLS = "Bash Edit Write NotebookEdit WebFetch WebSearch"
+
+
+def call_claude(cmd, timeout, cwd=None, stdin=None):
+    """Run `claude`; stop the whole run on any failure instead of logging an empty reply."""
+    try:
+        run = subprocess.run(cmd, input=stdin, capture_output=True, text=True,
+                             timeout=timeout, cwd=cwd)
+    except FileNotFoundError:
+        sys.exit("run_persona: `claude` CLI not found on PATH")
+    except subprocess.TimeoutExpired:
+        sys.exit("run_persona: `claude` did not answer within %d s" % timeout)
+    if run.returncode != 0:
+        sys.exit("run_persona: `claude` exited with code %d\n%s" % (run.returncode, run.stderr.strip()))
+    return run.stdout
 
 
 def interviewer(project, model, session, message, first):
@@ -37,13 +52,13 @@ def interviewer(project, model, session, message, first):
     cmd += ["--session-id", session] if first else ["--resume", session]
     if project.get("setting_sources") is not None:
         cmd += ["--setting-sources", project["setting_sources"]]
-    run = subprocess.run(cmd + [message], capture_output=True, text=True, timeout=600,
-                         cwd=project["dir"])
-    text, tools = "", []
-    for line in run.stdout.splitlines():
+    stdout = call_claude(cmd + [message], timeout=600, cwd=project["dir"])
+    text, tools, skipped = "", [], 0
+    for line in stdout.splitlines():
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
+            skipped += 1
             continue
         if event.get("type") == "assistant":
             for block in event["message"].get("content", []):
@@ -53,25 +68,30 @@ def interviewer(project, model, session, message, first):
                     tools.append(name + ":" + path if path else name)
         if event.get("type") == "result":
             text = event.get("result") or ""
+    if skipped:
+        print("run_persona: skipped %d non-JSON lines from the interviewer" % skipped, file=sys.stderr)
+    if not text.strip():
+        sys.exit("run_persona: the interviewer returned an empty reply")
     return text.strip(), tools
 
 
+def ask_person(persona, prompt, model):
+    """One reply from the simulated person, who sees only the persona file."""
+    reply = call_claude(["claude", "-p", "--model", model, "--setting-sources", "", "--tools", "",
+                         "--system-prompt", persona], timeout=300, stdin=prompt).strip()
+    if not reply:
+        sys.exit("run_persona: the simulated person returned an empty reply")
+    return reply
+
+
 def person(persona, transcript, model):
-    prompt = ("Разговор до сих пор:\n\n" + transcript +
-              "\n\nНапиши только свою следующую реплику (ты - Человек), без префикса.")
-    run = subprocess.run(["claude", "-p", "--model", model, "--setting-sources", "", "--tools", "",
-                          "--system-prompt", persona], input=prompt, capture_output=True,
-                         text=True, timeout=300)
-    return run.stdout.strip()
+    return ask_person(persona, "Разговор до сих пор:\n\n" + transcript +
+                      "\n\nНапиши только свою следующую реплику (ты - Человек), без префикса.", model)
 
 
 def opening(persona, model):
-    prompt = ("Ты открыл чат с ИИ-помощником, чтобы разобраться, что не так с твоей работой. "
-              "Напиши свою первую реплику, 1-2 предложения, своими словами, без префикса.")
-    run = subprocess.run(["claude", "-p", "--model", model, "--setting-sources", "", "--tools", "",
-                          "--system-prompt", persona], input=prompt, capture_output=True,
-                         text=True, timeout=300)
-    return run.stdout.strip()
+    return ask_person(persona, "Ты открыл чат с ИИ-помощником, чтобы разобраться, что не так с твоей работой. "
+                      "Напиши свою первую реплику, 1-2 предложения, своими словами, без префикса.", model)
 
 
 def is_summary(reply):
@@ -116,7 +136,7 @@ def main():
         stats["replies"].append({"questions": reply.count("?"), "summary": is_summary(reply)})
         with open(args.out, "w", encoding="utf-8") as fh:
             fh.write("\n\n".join(log))
-        if is_summary(reply) or not reply:
+        if is_summary(reply):
             break
         message = person(persona_text, "\n\n".join(log), args.model)
         log.append("Человек: " + message)
