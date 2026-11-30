@@ -1,0 +1,8 @@
+{
+ "out": "t30-n1.txt",
+ "agent_replies": 8,
+ "questions_before_summary": 7,
+ "replies_with_more_than_one_question": 0,
+ "reached_summary": true,
+ "tools_used": []
+}

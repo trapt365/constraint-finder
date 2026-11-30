@@ -1,0 +1,8 @@
+{
+ "out": "r2a.txt",
+ "agent_replies": 12,
+ "questions_before_summary": 11,
+ "replies_with_more_than_one_question": 0,
+ "reached_summary": true,
+ "tools_used": []
+}

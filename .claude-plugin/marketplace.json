@@ -1,0 +1,12 @@
+{
+  "name": "constraint-finder",
+  "owner": { "name": "trapt365" },
+  "description": "Marketplace with a single plugin: the constraint-finder interview skill.",
+  "plugins": [
+    {
+      "name": "constraint-finder",
+      "source": "./",
+      "description": "Finds the one constraint holding back a person's business or work through a short Theory of Constraints interview."
+    }
+  ]
+}

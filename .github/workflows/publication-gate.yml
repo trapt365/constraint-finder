@@ -1,0 +1,30 @@
+name: publication-gate
+
+# Public repository: every push and pull request is scanned for secrets
+# and the plugin manifests must stay valid JSON.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate plugin manifests
+        run: |
+          for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+            python3 -m json.tool "$f" > /dev/null
+          done
+      - name: Check skill frontmatter
+        run: |
+          f=skills/constraint-finder/SKILL.md
+          head -1 "$f" | grep -qx -- '---'
+          grep -qx 'name: constraint-finder' "$f"
+          grep -q '^description: ' "$f"

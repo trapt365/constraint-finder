@@ -1,0 +1,10 @@
+{
+ "out": "s4n.txt",
+ "agent_replies": 10,
+ "questions_before_summary": 9,
+ "replies_with_more_than_one_question": 1,
+ "reached_summary": true,
+ "tools_used": [
+  "Skill"
+ ]
+}

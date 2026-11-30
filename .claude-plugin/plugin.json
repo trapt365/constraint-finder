@@ -1,0 +1,8 @@
+{
+  "name": "constraint-finder",
+  "version": "0.1.0",
+  "description": "Interview skill: finds the one constraint holding back a person's business or work (Theory of Constraints) and ends with a first step.",
+  "author": { "name": "trapt365" },
+  "license": "MIT",
+  "keywords": ["theory-of-constraints", "toc", "goldratt", "interview", "bottleneck", "coaching"]
+}
