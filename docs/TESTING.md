@@ -115,7 +115,7 @@
 ## Другие проверки
 
 - **Скилл находится.** В папке со скиллом в `.claude/skills/` сессия Claude Code показывает его в списке скиллов и команду `/constraint-finder`.
-- **Плагин загружается.** `claude --plugin-dir <папка репозитория>` показывает команду `/constraint-finder:constraint-finder`; `claude plugin validate .` проходит с одним замечанием: нет значка плагина. Установка плагина с GitHub не проверялась: репозиторий ещё не опубликован.
+- **Плагин загружается.** `claude --plugin-dir <папка репозитория>` показывает команду `/constraint-finder:constraint-finder`; `claude plugin validate .` проходит с одним замечанием: нет значка плагина. Установка с GitHub проверена 30.11 в чистой настройке Claude Code: `claude plugin marketplace add trapt365/constraint-finder` и `claude plugin install constraint-finder@constraint-finder` ставят и включают версию 0.1.0. Разговор после такой установки не проводился.
 - **Запросы не по теме.** Два запроса про код скилл не подключили - [tests/transcripts/negative-cases.md](../tests/transcripts/negative-cases.md).
 
 ## Когда скилл считать негодным
