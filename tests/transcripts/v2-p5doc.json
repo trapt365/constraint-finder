@@ -1,0 +1,13 @@
+{
+ "out": "tests/transcripts/v2-p5doc.txt",
+ "agent_replies": 5,
+ "questions_before_summary": 4,
+ "replies_with_more_than_one_question": 0,
+ "reached_summary": true,
+ "tools_used": [
+  "Read"
+ ],
+ "files_read": [
+  "<папка проверки>/vygruzka-oktyabr.md"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "out": "tests/transcripts/w4-p2n.txt",
+ "agent_replies": 8,
+ "questions_before_summary": 7,
+ "replies_with_more_than_one_question": 0,
+ "reached_summary": true,
+ "tools_used": [
+  "Skill"
+ ],
+ "files_read": []
+}

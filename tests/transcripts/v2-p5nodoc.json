@@ -1,0 +1,9 @@
+{
+ "out": "tests/transcripts/v2-p5nodoc.txt",
+ "agent_replies": 7,
+ "questions_before_summary": 6,
+ "replies_with_more_than_one_question": 0,
+ "reached_summary": true,
+ "tools_used": [],
+ "files_read": []
+}

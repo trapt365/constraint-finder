@@ -1,0 +1,9 @@
+{
+ "out": "tests/transcripts/w3-p3.txt",
+ "agent_replies": 17,
+ "questions_before_summary": 16,
+ "replies_with_more_than_one_question": 0,
+ "reached_summary": true,
+ "tools_used": [],
+ "files_read": []
+}

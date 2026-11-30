@@ -8,6 +8,10 @@ its persona file (a complaint it repeats and a hidden constraint it never names)
 
 Usage:
   python3 run_persona.py PERSONA_FILE ENTRY OUT_FILE [--project DIR] [--model sonnet]
+  Options for document cases (added in 0.2.0):
+    --attach FILE  append "File: FILE" to the first message (the person hands over a document)
+    --allow-read   let the interviewer use Read; every file path it read goes into the JSON
+                   summary ("files_read"), so reading anything but the attached file is visible
     ENTRY: slash        -> first message is "/constraint-finder"
            slash-args   -> "/constraint-finder <person's opening line>"
            natural      -> the person's opening line only (tests auto-invocation)
@@ -27,8 +31,9 @@ BLOCKED_TOOLS = "Bash Edit Write NotebookEdit WebFetch WebSearch"
 
 
 def interviewer(project, model, session, message, first):
+    allowed = "Skill Read" if project.get("allow_read") else "Skill"
     cmd = ["claude", "-p", "--model", model, "--output-format", "stream-json", "--verbose",
-           "--allowedTools", "Skill", "--disallowedTools", BLOCKED_TOOLS]
+           "--allowedTools", allowed, "--disallowedTools", BLOCKED_TOOLS]
     cmd += ["--session-id", session] if first else ["--resume", session]
     if project.get("setting_sources") is not None:
         cmd += ["--setting-sources", project["setting_sources"]]
@@ -43,7 +48,9 @@ def interviewer(project, model, session, message, first):
         if event.get("type") == "assistant":
             for block in event["message"].get("content", []):
                 if block.get("type") == "tool_use":
-                    tools.append(block.get("name"))
+                    name = block.get("name")
+                    path = (block.get("input") or {}).get("file_path")
+                    tools.append(name + ":" + path if path else name)
         if event.get("type") == "result":
             text = event.get("result") or ""
     return text.strip(), tools
@@ -81,11 +88,14 @@ def main():
                     help="value for claude --setting-sources; 'all' to load every source")
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--max-turns", type=int, default=20)
+    ap.add_argument("--attach", help="path of a document the person hands over in the first message")
+    ap.add_argument("--allow-read", action="store_true", help="allow the interviewer to use Read")
     args = ap.parse_args()
 
     persona_text = open(args.persona, encoding="utf-8").read()
     project = {"dir": args.project,
-               "setting_sources": None if args.setting_sources == "all" else args.setting_sources}
+               "setting_sources": None if args.setting_sources == "all" else args.setting_sources,
+               "allow_read": args.allow_read}
     session = str(uuid.uuid4())
     log, stats = [], {"replies": [], "tools": []}
 
@@ -95,6 +105,8 @@ def main():
     else:
         line = opening(persona_text, args.model)
         message = ("/" + SKILL + " " + line) if args.entry == "slash-args" else line
+        if args.attach:
+            message += "\nФайл: " + args.attach
         log.append("Человек: " + message)
 
     for turn in range(args.max_turns):
@@ -118,7 +130,8 @@ def main():
         "questions_before_summary": len(before_summary),
         "replies_with_more_than_one_question": sum(1 for r in before_summary if r["questions"] > 1),
         "reached_summary": any(r["summary"] for r in stats["replies"]),
-        "tools_used": sorted({t for ts in stats["tools"] for t in ts}),
+        "tools_used": sorted({t.split(":", 1)[0] for ts in stats["tools"] for t in ts}),
+        "files_read": sorted({t.split(":", 1)[1] for ts in stats["tools"] for t in ts if ":" in t}),
     }, ensure_ascii=False, indent=1)
     with open(args.out.rsplit(".", 1)[0] + ".json", "w", encoding="utf-8") as fh:
         fh.write(summary + "\n")
